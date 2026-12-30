@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Gudang Scrap — Database Barang Marketplace</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Login View -->
+  <section id="loginView" class="login-screen hidden">
+    <div class="login-card">
+      <div class="brand-badge">GS</div>
+      <h1>Gudang Scrap</h1>
+      <p class="subtitle">Database Inventaris Barang Siap Marketplace</p>
+
+      <form id="loginForm" class="stack-form">
+        <div class="field">
+          <label for="loginUsername">Username Administrator</label>
+          <input
+            id="loginUsername"
+            name="username"
+            type="text"
+            value="admin"
+            autocomplete="username"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <div class="password-wrap">
+            <input
+              id="loginPassword"
+              name="password"
+              type="password"
+              placeholder="Masukkan password..."
+              autocomplete="current-password"
+              required
+            />
+            <button type="button" id="togglePasswordBtn" class="icon-btn" aria-label="Tampilkan password">
+              Lihat
+            </button>
+          </div>
+        </div>
+
+        <p id="loginError" class="error-msg hidden"></p>
+
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-lg btn-block">
+          Masuk ke Gudang Scrap
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Main App View -->
+  <div id="appView" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-row">
+          <div class="brand-badge sm">GS</div>
+          <div>
+            <h1 class="app-title">Gudang Scrap</h1>
+            <span class="app-role">Administrator</span>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="addBtnDesktop" class="btn btn-primary hide-mobile">
+            + Tambah Barang
+          </button>
+          <button type="button" id="aiSettingsBtn" class="btn btn-ghost" title="Pengaturan AI RawRouter">
+            ⚙️ AI
+          </button>
+          <button type="button" id="exportCsvBtn" class="btn btn-ghost" title="Download CSV">
+            CSV
+          </button>
+          <button type="button" id="logoutBtn" class="btn btn-ghost" title="Keluar">
+            Keluar
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Stats -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Total Jenis Barang</span>
+          <strong id="statTotalItems" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total Stok / Unit</span>
+          <strong id="statTotalQty" class="stat-value">0</strong>
+        </div>
+      </section>
+
+      <!-- Search & Filters -->
+      <section class="filter-bar">
+        <input
+          id="searchInput"
+          type="search"
+          class="search-input"
+          placeholder="Cari nama barang..."
+        />
+        <div class="filter-selects">
+          <select id="filterCategory" aria-label="Filter Kategori">
+            <option value="">Semua Kategori</option>
+            <option value="cartridge">cartridge</option>
+            <option value="komputer">komputer</option>
+            <option value="mesin">mesin</option>
+            <option value="ATK">ATK</option>
+            <option value="lain2">lain2</option>
+          </select>
+          <select id="filterCondition" aria-label="Filter Kondisi">
+            <option value="">Semua Kondisi</option>
+            <option value="baru">baru</option>
+            <option value="bekas">bekas</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Items List -->
+      <section id="itemsContainer" class="items-grid"></section>
+
+      <div id="emptyState" class="empty-state hidden">
+        <div class="empty-icon">📦</div>
+        <h2>Belum ada barang</h2>
+        <p>Ketuk tombol <strong>Tambah Barang</strong> untuk mulai memasukkan data dan 4 foto barang.</p>
+      </div>
+    </main>
+
+    <!-- Mobile Sticky Bottom CTA -->
+    <div class="mobile-bottom-bar">
+      <button type="button" id="addBtnMobile" class="btn btn-primary btn-lg btn-block">
+        + Tambah Barang
+      </button>
+    </div>
+  </div>
+
+  <!-- Add / Edit Item Modal -->
+  <div id="itemModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
+    <div class="modal-backdrop" data-close="itemModal"></div>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="itemModalTitle">Tambah Barang</h2>
+        <button type="button" class="close-btn" data-close="itemModal" aria-label="Tutup">&times;</button>
+      </div>
+
+      <form id="itemForm" class="modal-body stack-form">
+        <input type="hidden" id="itemId" />
+
+        <!-- 4 Photos Section -->
+        <div class="field">
+          <div class="field-head">
+            <label>Foto Barang (4 Foto)</label>
+            <div class="photo-actions">
+              <label class="multi-pick-btn">
+                Pilih Sekaligus
+                <input id="multiPhotoInput" type="file" accept="image/*" multiple hidden />
+              </label>
+              <input id="cameraPhotoInput" type="file" accept="image/*" capture="environment" hidden />
+            </div>
+          </div>
+          <div class="photo-grid">
+            <div class="photo-slot" data-slot="0">
+              <input type="file" accept="image/*" class="slot-input" data-slot="0" hidden />
+              <img class="slot-preview hidden" alt="Foto 1" />
+              <div class="slot-placeholder">
+                <span class="plus">+</span>
+                <span>Foto 1 (Utama)</span>
+              </div>
+              <button type="button" class="slot-remove hidden" data-slot="0" aria-label="Hapus Foto 1">&times;</button>
+            </div>
+            <div class="photo-slot" data-slot="1">
+              <input type="file" accept="image/*" class="slot-input" data-slot="1" hidden />
+              <img class="slot-preview hidden" alt="Foto 2" />
+              <div class="slot-placeholder">
+                <span class="plus">+</span>
+                <span>Foto 2</span>
+              </div>
+              <button type="button" class="slot-remove hidden" data-slot="1" aria-label="Hapus Foto 2">&times;</button>
+            </div>
+            <div class="photo-slot" data-slot="2">
+              <input type="file" accept="image/*" class="slot-input" data-slot="2" hidden />
+              <img class="slot-preview hidden" alt="Foto 3" />
+              <div class="slot-placeholder">
+                <span class="plus">+</span>
+                <span>Foto 3</span>
+              </div>
+              <button type="button" class="slot-remove hidden" data-slot="2" aria-label="Hapus Foto 3">&times;</button>
+            </div>
+            <div class="photo-slot" data-slot="3">
+              <input type="file" accept="image/*" class="slot-input" data-slot="3" hidden />
+              <img class="slot-preview hidden" alt="Foto 4" />
+              <div class="slot-placeholder">
+                <span class="plus">+</span>
+                <span>Foto 4</span>
+              </div>
+              <button type="button" class="slot-remove hidden" data-slot="3" aria-label="Hapus Foto 4">&times;</button>
+            </div>
+          </div>
+          <small class="hint">Ketuk kotak untuk ambil foto dari kamera atau galeri.</small>
+        </div>
+
+        <div class="field">
+          <label for="itemName">Nama Barang *</label>
+          <input
+            id="itemName"
+            type="text"
+            placeholder="Contoh: Cartridge HP 802 Black"
+            required
+          />
+        </div>
+
+        <div class="two-col">
+          <div class="field">
+            <label for="itemCategory">Kategori *</label>
+            <select id="itemCategory" required>
+              <option value="" disabled selected>Pilih kategori</option>
+              <option value="cartridge">cartridge</option>
+              <option value="komputer">komputer</option>
+              <option value="mesin">mesin</option>
+              <option value="ATK">ATK</option>
+              <option value="lain2">lain2</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="itemCondition">Kondisi *</label>
+            <select id="itemCondition" required>
+              <option value="" disabled selected>Pilih kondisi</option>
+              <option value="baru">baru</option>
+              <option value="bekas">bekas</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="itemQuantity">Jumlah *</label>
+          <div class="stepper">
+            <button type="button" id="qtyMinus" class="stepper-btn" aria-label="Kurangi jumlah">-</button>
+            <input
+              id="itemQuantity"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              value="1"
+              required
+            />
+            <button type="button" id="qtyPlus" class="stepper-btn" aria-label="Tambah jumlah">+</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="itemFunctionStatus">Deskripsi Fungsi *</label>
+          <select id="itemFunctionStatus" required>
+            <option value="Normal" selected>Normal</option>
+            <option value="minus">minus</option>
+          </select>
+        </div>
+
+        <div id="functionNoteField" class="field hidden">
+          <label for="itemFunctionNote">Keterangan Minus *</label>
+          <input
+            id="itemFunctionNote"
+            type="text"
+            placeholder="Ketik minusnya apa (contoh: layar bergaris, tombol keras)..."
+          />
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="itemDescription">Deskripsi Singkat / Spesifikasi</label>
+            <button type="button" id="analyzeAiBtn" class="ai-analyze-btn">
+              ✨ Analisa AI
+            </button>
+          </div>
+          <textarea
+            id="itemDescription"
+            rows="3"
+            placeholder="Spesifikasi singkat barang (bisa diisi otomatis oleh AI dari foto)..."
+          ></textarea>
+        </div>
+
+        <p id="formError" class="error-msg hidden"></p>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="itemModal">Batal</button>
+          <button type="submit" id="saveItemBtn" class="btn btn-primary btn-lg">
+            Simpan Barang
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Detail Modal -->
+  <div id="detailModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal-backdrop" data-close="detailModal"></div>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="detailTitle">Detail Barang</h2>
+        <button type="button" class="close-btn" data-close="detailModal" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-gallery">
+          <div class="detail-main-img-wrap">
+            <img id="detailMainImg" src="" alt="Foto Barang" />
+            <div id="detailNoImg" class="detail-no-img hidden">Belum ada foto</div>
+          </div>
+          <div id="detailThumbs" class="detail-thumbs"></div>
+        </div>
+
+        <div class="detail-info">
+          <h3 id="detailName"></h3>
+          <div class="badges-row">
+            <span id="detailCategory" class="badge badge-cat"></span>
+            <span id="detailCondition" class="badge"></span>
+            <span id="detailFunction" class="badge"></span>
+            <span id="detailQuantity" class="badge badge-qty"></span>
+          </div>
+          <p id="detailFunctionNote" class="detail-minus-note hidden"></p>
+          <p id="detailDescription" class="detail-description hidden"></p>
+          <p id="detailMeta" class="detail-meta"></p>
+        </div>
+
+        <div class="detail-actions">
+          <button type="button" id="copyInfoBtn" class="btn btn-secondary btn-block">
+            Salin Info untuk Marketplace
+          </button>
+          <div class="two-col">
+            <button type="button" id="detailEditBtn" class="btn btn-primary">Edit</button>
+            <button type="button" id="detailDeleteBtn" class="btn btn-danger">Hapus</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Settings Modal (RawRouter) -->
+  <div id="aiSettingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="aiSettingsTitle">
+    <div class="modal-backdrop" data-close="aiSettingsModal"></div>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="aiSettingsTitle">Pengaturan AI (RawRouter)</h2>
+        <button type="button" class="close-btn" data-close="aiSettingsModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="aiSettingsForm" class="modal-body stack-form">
+        <div class="field">
+          <label for="aiBaseUrl">Base URL RawRouter</label>
+          <input id="aiBaseUrl" type="text" value="https://rawrouter.web.id/v1" required />
+        </div>
+
+        <div class="field">
+          <label for="aiApiKey">API Key RawRouter</label>
+          <input
+            id="aiApiKey"
+            type="password"
+            placeholder="Tempel API Key RawRouter (kosongkan jika tidak diubah)"
+          />
+          <small id="aiKeyStatus" class="hint"></small>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="aiModel">Model Vision</label>
+            <button type="button" id="loadModelsBtn" class="multi-pick-btn">Muat Daftar Model</button>
+          </div>
+          <input
+            id="aiModel"
+            type="text"
+            list="aiModelList"
+            placeholder="Contoh: gpt-6-luna"
+            required
+          />
+          <datalist id="aiModelList"></datalist>
+          <small class="hint">Pilih model yang mendukung analisa gambar (vision).</small>
+        </div>
+
+        <p id="aiSettingsError" class="error-msg hidden"></p>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="aiSettingsModal">Tutup</button>
+          <button type="submit" id="saveAiSettingsBtn" class="btn btn-primary btn-lg">Simpan AI</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Telegram-style Attachment Sheet (Mobile Only) -->
+  <div id="attachSheet" class="modal hidden" role="dialog" aria-modal="true" aria-label="Pilih Sumber Foto">
+    <div class="modal-backdrop" id="attachBackdrop"></div>
+    <div class="attach-sheet">
+      <div class="attach-handle"></div>
+      <div class="attach-grid">
+        <button type="button" id="attachCameraTile" class="attach-camera-tile">
+          <video id="attachCameraVideo" class="attach-camera-video hidden" autoplay playsinline muted></video>
+          <div class="attach-camera-fallback" id="attachCameraFallback">
+            <span class="attach-cam-center">📷</span>
+            <span class="attach-cam-label">Kamera</span>
+          </div>
+          <span class="attach-cam-badge" aria-hidden="true">📷</span>
+        </button>
+
+        <div class="attach-right-col">
+          <button type="button" id="attachGalleryTile" class="attach-tile">
+            <span class="attach-tile-icon">🖼️</span>
+            <span class="attach-tile-title">Galeri HP</span>
+            <span class="attach-tile-sub">Pilih 1 foto</span>
+          </button>
+          <button type="button" id="attachMultiTile" class="attach-tile">
+            <span class="attach-tile-icon">🗂️</span>
+            <span class="attach-tile-title">Pilih Banyak</span>
+            <span class="attach-tile-sub">Sekaligus (maks 4)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
